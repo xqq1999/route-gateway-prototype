@@ -175,7 +175,8 @@
     }
 
     .view.hidden,
-    .top-actions.hidden {
+    .top-actions.hidden,
+    .interaction-set.hidden {
       display: none;
     }
 
@@ -1321,7 +1322,8 @@
       <div class="crumbs">路由策略 / Higress 网关配置 / 发布记录查询</div>
       <div class="top-actions hidden">
         <button class="ghost-btn" id="previewImpactBtn" title="预览本次配置影响范围">预览影响</button>
-        <button class="primary-btn" id="publishBtn" title="保存并发布到网关">保存并发布</button>
+        <button class="ghost-btn" id="saveDraftBtn" title="保存当前配置草稿">保存</button>
+        <button class="primary-btn" id="publishBtn" title="发布到网关">发布</button>
         <button class="icon-btn" title="更多操作">⋯</button>
       </div>
     </header>
@@ -1348,7 +1350,6 @@
             <span class="pill green">草稿已保存</span>
             <span class="pill" id="impactUidPill">预计影响 2 个 UID</span>
             <span class="pill" id="impactModelPill">2 个模型</span>
-            <span class="pill">目标环境：生产</span>
           </div>
         </div>
       </div>
@@ -1378,18 +1379,6 @@ uid_100864</textarea>
           </div>
           <div class="help-text">下拉列表支持多选；只有存在 m 开头模型时，目标价格池才可配置。</div>
         </div>
-        <div class="field">
-          <label>策略状态</label>
-          <select class="control">
-            <option>启用</option>
-            <option>仅保存草稿</option>
-            <option>停用</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>版本</label>
-          <button class="ghost-btn" style="color:#334155;border-color:#cbd5e1;background:white">查看差异</button>
-        </div>
       </div>
 
       <div class="config-layout">
@@ -1400,7 +1389,6 @@ uid_100864</textarea>
                 <span class="marker">2</span>
                 <div>基础路由能力<small>先确定是否进入专属、主体、价格池等基础约束</small></div>
               </div>
-              <span class="tag blue">默认全部关闭</span>
             </div>
             <div class="body">
               <div class="switch-row" id="dedicatedRow">
@@ -1409,6 +1397,15 @@ uid_100864</textarea>
                   <span>开启后该用户模型只调度至专属集群，不进入通用供应商池。</span>
                 </div>
                 <button class="switch on" data-switch="dedicated" title="已开启" aria-label="切换独立供应商"></button>
+              </div>
+              <div class="field" id="dedicatedClusterField" style="margin:12px 0 4px">
+                <label>专属供应商集群</label>
+                <select class="control" id="dedicatedCluster">
+                  <option>customer-a-dedicated-cluster</option>
+                  <option>customer-b-dedicated-cluster</option>
+                  <option>customer-c-dedicated-cluster</option>
+                  <option>未选择</option>
+                </select>
               </div>
               <div class="switch-row" id="subjectRow">
                 <div class="switch-copy">
@@ -1425,16 +1422,7 @@ uid_100864</textarea>
                     <option>高价池</option>
                     <option>不限制</option>
                   </select>
-                  <div class="help-text" id="pricePoolHelp">当前已选择 m 开头模型，可配置高低价池。</div>
-                </div>
-                <div class="field">
-                  <label>专属供应商集群</label>
-                  <select class="control" id="dedicatedCluster">
-                    <option>customer-a-dedicated-cluster</option>
-                    <option>customer-b-dedicated-cluster</option>
-                    <option>customer-c-dedicated-cluster</option>
-                    <option>未选择</option>
-                  </select>
+                  <div class="help-text" id="pricePoolHelp">当前已选择 m 开头模型，可配置高低价池。配置后只针对所选中的海外模型生效。</div>
                 </div>
               </div>
             </div>
@@ -1446,10 +1434,18 @@ uid_100864</textarea>
                 <span class="marker">3</span>
                 <div>流量水位配置<small>按 TPM 阈值切换水位以下与水位以上供应商</small></div>
               </div>
-              <span class="tag green">已开启</span>
+              <span class="tag" id="waterTag">未开启</span>
             </div>
             <div class="body">
-              <div class="grid-2">
+              <div class="switch-row">
+                <div class="switch-copy">
+                  <strong>开启流量水位配置</strong>
+                  <span>开启后按 TPM 阈值在水位以下供应商与水位以上供应商之间切换。</span>
+                </div>
+                <button class="switch" data-switch="water" title="未开启" aria-label="切换流量水位配置"></button>
+              </div>
+              <div id="waterConfig">
+              <div class="grid-2" style="margin-top:14px">
                 <div class="field">
                   <label>TPM 阈值</label>
                   <input class="number-control" id="tpmThreshold" type="number" value="800000" min="0" step="1000" />
@@ -1480,6 +1476,7 @@ uid_100864</textarea>
                   <div class="help-text" style="margin-top:8px">当前版本仅支持选择 1 个供应商。</div>
                 </div>
               </div>
+              </div>
             </div>
           </section>
 
@@ -1493,18 +1490,18 @@ uid_100864</textarea>
             </div>
             <div class="body">
               <div class="mode-tabs">
-                <div class="mode-tab active" data-mode="sticky">会话粘滞性<br><span style="font-weight:500">按哈希优先命中相同供应商</span></div>
+                <div class="mode-tab" data-mode="sticky">会话粘滞性<br><span style="font-weight:500">按哈希优先命中相同供应商</span></div>
                 <div class="mode-tab" data-mode="length">区分长度路由<br><span style="font-weight:500">按请求长度选择集群</span></div>
               </div>
-              <div class="hint">
+              <div class="hint" id="modeHintBox">
                 <span class="marker">!</span>
-                <span id="modeHint">当启用“会话粘滞性”时，长度路由配置置灰不可编辑；切换到长度路由前需确认会话缓存命中率下降风险。</span>
+                <span id="modeHint">当前未选择调度模式，可保持默认供应商调度。</span>
               </div>
               <div class="hint" id="stickyConfig">
                 <span class="marker">i</span>
-                <span>开启会话粘滞性后，系统使用网关内置哈希规则优先调度至相同供应商，无需额外配置哈希字段和优先级。</span>
+                <span>开启会话粘滞性后，系统使用网关内置哈希规则优先调度至相同供应商。</span>
               </div>
-              <div class="table length-table" id="lengthConfig" style="margin-top:14px;opacity:.58">
+              <div class="table length-table" id="lengthConfig" style="margin-top:14px">
                 <div class="table-row head">
                   <div class="table-cell">请求长度</div>
                   <div class="table-cell">目标集群</div>
@@ -1577,7 +1574,7 @@ uid_100864</textarea>
                 <button class="switch on" data-switch="performance" title="已开启" aria-label="切换基于性能的自动调度"></button>
               </div>
               <div class="priority-hint show" id="autoPriorityHint">基于可用性的自动调度优先级 > 基于性能的自动调度优先级。两个能力同时开启时，系统先判断供应商是否可用，再判断性能阈值。</div>
-              <div class="grid-3" style="margin-top:14px">
+              <div class="grid-3" id="performanceConfig" style="margin-top:14px">
                 <div class="metric-box">
                   <strong>TTFT 阈值</strong>
                   <div class="metric-input">
@@ -1688,7 +1685,9 @@ uid_100864</textarea>
                 <div class="row-actions">
                   <button class="text-btn" data-record-action="detail">详情</button>
                   <button class="text-btn" data-record-action="edit">编辑</button>
+                  <button class="text-btn" data-record-action="rollback">回滚</button>
                   <button class="text-btn" data-record-action="disable">停用</button>
+                  <button class="text-btn" data-record-action="delete">删除</button>
                 </div>
               </div>
             </div>
@@ -1703,7 +1702,9 @@ uid_100864</textarea>
                 <div class="row-actions">
                   <button class="text-btn" data-record-action="detail">详情</button>
                   <button class="text-btn" data-record-action="edit">编辑</button>
+                  <button class="text-btn" data-record-action="rollback">回滚</button>
                   <button class="text-btn" data-record-action="disable">停用</button>
+                  <button class="text-btn" data-record-action="delete">删除</button>
                 </div>
               </div>
             </div>
@@ -1719,6 +1720,8 @@ uid_100864</textarea>
                   <button class="text-btn" data-record-action="detail">详情</button>
                   <button class="text-btn" data-record-action="edit">编辑</button>
                   <button class="text-btn" data-record-action="rollback">回滚</button>
+                  <button class="text-btn" data-record-action="disable">停用</button>
+                  <button class="text-btn" data-record-action="delete">删除</button>
                 </div>
               </div>
             </div>
@@ -1734,6 +1737,8 @@ uid_100864</textarea>
                   <button class="text-btn" data-record-action="detail">详情</button>
                   <button class="text-btn" data-record-action="edit">编辑</button>
                   <button class="text-btn" data-record-action="rollback">回滚</button>
+                  <button class="text-btn" data-record-action="disable">停用</button>
+                  <button class="text-btn" data-record-action="delete">删除</button>
                 </div>
               </div>
             </div>
@@ -1748,7 +1753,9 @@ uid_100864</textarea>
                 <div class="row-actions">
                   <button class="text-btn" data-record-action="detail">详情</button>
                   <button class="text-btn" data-record-action="edit">编辑</button>
+                  <button class="text-btn" data-record-action="rollback">回滚</button>
                   <button class="text-btn" data-record-action="enable">启用</button>
+                  <button class="text-btn" data-record-action="delete">删除</button>
                 </div>
               </div>
             </div>
@@ -1774,48 +1781,108 @@ uid_100864</textarea>
 
     <aside class="annotation-panel">
       <h2 class="interaction-title">交互说明：</h2>
-      <div class="interaction-step">
-        <span class="interaction-dot">1</span>
-        <div class="interaction-copy">
-          <h3>发布记录查询</h3>
-          <ul>
-            <li>默认进入路由策略的发布记录列表。</li>
-            <li>列表按“UID + 模型”拆分，一行代表一条独立生效配置。</li>
-            <li>支持按 UID、模型、状态组合筛选；清空按钮恢复默认列表。</li>
-          </ul>
+      <div class="interaction-set" id="recordsGuide">
+        <div class="interaction-step">
+          <span class="interaction-dot">1</span>
+          <div class="interaction-copy">
+            <h3>发布记录查询</h3>
+            <ul>
+              <li>默认进入路由策略的发布记录列表。</li>
+              <li>列表按“UID + 模型”拆分，一行代表一条独立生效配置。</li>
+              <li>支持按 UID、模型、状态组合筛选；清空按钮恢复默认列表。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="interaction-step">
+          <span class="interaction-dot">2</span>
+          <div class="interaction-copy">
+            <h3>新建与编辑</h3>
+            <ul>
+              <li>点击“新建”进入配置页，顶部返回箭头回到发布记录。</li>
+              <li>点击“编辑”会将该条 UID + 模型配置回填到配置页。</li>
+              <li>点击“保存”仅保存草稿；点击“发布”进入发布确认。</li>
+              <li>发布前可先点击“预览影响”查看当前配置命中范围。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="interaction-step">
+          <span class="interaction-dot">3</span>
+          <div class="interaction-copy">
+            <h3>详情与操作</h3>
+            <ul>
+              <li>点击“详情”按模块查看基本信息、基础约束、水位路由、调度配置。</li>
+              <li>点击“回滚 / 停用 / 启用 / 删除”弹出确认提示，避免误操作。</li>
+              <li>删除后，对应 UID + 模型的路由将恢复至默认。</li>
+              <li>确认操作在原型中只展示反馈，不会真实修改线上配置。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="interaction-step">
+          <span class="interaction-dot">4</span>
+          <div class="interaction-copy">
+            <h3>发布反馈</h3>
+            <ul>
+              <li>发布成功后返回发布记录列表。</li>
+              <li>列表中的状态、发布时间、发布人用于追踪配置版本。</li>
+            </ul>
+          </div>
         </div>
       </div>
-      <div class="interaction-step">
-        <span class="interaction-dot">2</span>
-        <div class="interaction-copy">
-          <h3>新建与编辑</h3>
-          <ul>
-            <li>点击“新建”进入配置页，顶部返回箭头回到发布记录。</li>
-            <li>点击“编辑”会将该条 UID + 模型配置回填到配置页。</li>
-            <li>保存并发布前可先点击“预览影响”查看当前配置命中范围。</li>
-          </ul>
+      <div class="interaction-set hidden" id="createGuide">
+        <div class="interaction-step">
+          <span class="interaction-dot">1</span>
+          <div class="interaction-copy">
+            <h3>配置范围</h3>
+            <ul>
+              <li>配置维度为 UID + 模型。</li>
+              <li>UID 支持换行或英文分号分隔；模型通过下拉列表多选。</li>
+              <li>只有选择 m 开头模型时，目标价格池可编辑。</li>
+            </ul>
+          </div>
         </div>
-      </div>
-      <div class="interaction-step">
-        <span class="interaction-dot">3</span>
-        <div class="interaction-copy">
-          <h3>详情与操作</h3>
-          <ul>
-            <li>点击“详情”按模块查看基本信息、基础约束、水位路由、调度配置。</li>
-            <li>点击“停用 / 回滚 / 启用”弹出确认提示，避免误操作。</li>
-            <li>确认操作在原型中只展示反馈，不会真实修改线上配置。</li>
-          </ul>
+        <div class="interaction-step">
+          <span class="interaction-dot">2</span>
+          <div class="interaction-copy">
+            <h3>基础路由能力</h3>
+            <ul>
+              <li>独立供应商用于配置专属集群。</li>
+              <li>独立供应商与客供主体一致性互斥，开启一项会自动关闭另一项。</li>
+              <li>基础能力默认关闭，按需显式开启。</li>
+            </ul>
+          </div>
         </div>
-      </div>
-      <div class="interaction-step">
-        <span class="interaction-dot">4</span>
-        <div class="interaction-copy">
-          <h3>配置规则</h3>
-          <ul>
-            <li>独立供应商与客供主体一致性互斥。</li>
-            <li>只有模型以 m 开头时，目标价格池可编辑。</li>
-            <li>会话粘滞性与区分长度路由互斥。</li>
-          </ul>
+        <div class="interaction-step">
+          <span class="interaction-dot">3</span>
+          <div class="interaction-copy">
+            <h3>流量水位配置</h3>
+            <ul>
+              <li>流量水位配置默认为关闭。</li>
+              <li>开启后展示 TPM 阈值、水位以下供应商、水位以上供应商。</li>
+              <li>当前版本水位以下、水位以上供应商均为单选。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="interaction-step">
+          <span class="interaction-dot">4</span>
+          <div class="interaction-copy">
+            <h3>调度模式</h3>
+            <ul>
+              <li>调度模式可不选，未选择时保持默认供应商调度。</li>
+              <li>会话粘滞性与区分长度路由互斥。</li>
+              <li>选择长度路由时，才展示短、中、长、超长请求集群配置。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="interaction-step">
+          <span class="interaction-dot">5</span>
+          <div class="interaction-copy">
+            <h3>自动调度与发布</h3>
+            <ul>
+              <li>可用性调度与性能调度可叠加开启。</li>
+              <li>两者同时开启时，可用性调度优先级高于性能调度。</li>
+              <li>发布前可预览影响范围，确认后模拟发布成功。</li>
+            </ul>
+          </div>
         </div>
       </div>
       <div class="interaction-tip">说明面板仅用于评审引导，可随页面状态保持固定展示，帮助研发理解每个入口的预期行为。</div>
@@ -1857,7 +1924,7 @@ uid_100864</textarea>
     <div class="modal">
       <div class="modal-head">
         <div>
-          <h2 id="publishTitle">保存并发布</h2>
+          <h2 id="publishTitle">发布配置</h2>
           <p>确认后将把当前策略发布到生产环境。原型中会模拟发布成功反馈。</p>
         </div>
         <button class="close-btn" data-close-modal="publishModal" aria-label="关闭">×</button>
@@ -1925,9 +1992,10 @@ uid_100864</textarea>
     const state = {
       dedicated: true,
       subject: false,
+      water: false,
       availability: true,
       performance: true,
-      mode: "sticky"
+      mode: null
     };
 
     const uidInput = document.querySelector("#uidInput");
@@ -1938,19 +2006,25 @@ uid_100864</textarea>
     const pricePool = document.querySelector("#pricePool");
     const pricePoolHelp = document.querySelector("#pricePoolHelp");
     const dedicatedCluster = document.querySelector("#dedicatedCluster");
+    const dedicatedClusterField = document.querySelector("#dedicatedClusterField");
     const switches = [...document.querySelectorAll("[data-switch]")];
     const dedicatedRow = document.querySelector("#dedicatedRow");
     const subjectRow = document.querySelector("#subjectRow");
     const subjectHelp = document.querySelector("#subjectHelp");
+    const waterTag = document.querySelector("#waterTag");
+    const waterConfig = document.querySelector("#waterConfig");
     const tpmThreshold = document.querySelector("#tpmThreshold");
     const lowWaterSupplier = document.querySelector("#lowWaterSupplier");
     const highWaterSupplier = document.querySelector("#highWaterSupplier");
     const modeTabs = [...document.querySelectorAll("[data-mode]")];
+    const modeHintBox = document.querySelector("#modeHintBox");
     const stickyConfig = document.querySelector("#stickyConfig");
     const lengthConfig = document.querySelector("#lengthConfig");
     const lengthSelects = [...document.querySelectorAll(".length-select")];
     const autoPriorityHint = document.querySelector("#autoPriorityHint");
+    const performanceConfig = document.querySelector("#performanceConfig");
     const previewImpactBtn = document.querySelector("#previewImpactBtn");
+    const saveDraftBtn = document.querySelector("#saveDraftBtn");
     const publishBtn = document.querySelector("#publishBtn");
     const impactToPublishBtn = document.querySelector("#impactToPublishBtn");
     const confirmPublishBtn = document.querySelector("#confirmPublishBtn");
@@ -1961,6 +2035,8 @@ uid_100864</textarea>
     const recordsView = document.querySelector("#recordsView");
     const topActions = document.querySelector(".top-actions");
     const crumbs = document.querySelector(".crumbs");
+    const recordsGuide = document.querySelector("#recordsGuide");
+    const createGuide = document.querySelector("#createGuide");
     const backToRecordsBtn = document.querySelector("#backToRecordsBtn");
     const recordNewBtn = document.querySelector("#recordNewBtn");
     const recordStatusFilter = document.querySelector("#recordStatusFilter");
@@ -2009,10 +2085,14 @@ uid_100864</textarea>
         uids,
         models,
         base: baseParts.join("；"),
-        water: `实时 TPM < ${tpmValue} 时进入 ${lowWaterSupplier.value}；实时 TPM >= ${tpmValue} 时进入 ${highWaterSupplier.value}`,
+        water: state.water
+          ? `实时 TPM < ${tpmValue} 时进入 ${lowWaterSupplier.value}；实时 TPM >= ${tpmValue} 时进入 ${highWaterSupplier.value}`
+          : "未开启流量水位配置",
         mode: state.mode === "sticky"
           ? "会话粘滞性：优先调度至相同供应商"
-          : "区分长度路由：按短、中、长、超长请求选择目标集群",
+          : state.mode === "length"
+            ? "区分长度路由：按短、中、长、超长请求选择目标集群"
+            : "未选择调度模式，保持默认供应商调度",
         auto: state.availability && state.performance
           ? "可用性调度与性能调度均开启；可用性优先级更高"
           : state.availability
@@ -2060,6 +2140,8 @@ uid_100864</textarea>
       recordsView.classList.toggle("hidden", !isRecords);
       app.classList.toggle("records-mode", isRecords);
       topActions.classList.toggle("hidden", isRecords);
+      recordsGuide.classList.toggle("hidden", !isRecords);
+      createGuide.classList.toggle("hidden", isRecords);
       crumbs.textContent = isRecords
         ? "路由策略 / Higress 网关配置 / 发布记录查询"
         : "路由策略 / Higress 网关配置 / 新建用户模型策略";
@@ -2076,13 +2158,14 @@ uid_100864</textarea>
       setModelSelection(row.dataset.model);
       state.dedicated = row.dataset.dedicated === "true";
       state.subject = row.dataset.subject === "true";
+      state.water = true;
       state.mode = row.dataset.mode || "sticky";
       pricePool.value = row.dataset.pricePool === "不适用" ? "不限制" : row.dataset.pricePool;
       tpmThreshold.value = row.dataset.tpm || "800000";
       lowWaterSupplier.value = row.dataset.lowSupplier || "Aliyun-A";
       highWaterSupplier.value = row.dataset.highSupplier || "Oversea-X";
       document.querySelector("#createTitle").textContent = "编辑用户模型路由配置";
-      document.querySelector("#createSubtitle").textContent = `正在编辑 ${row.dataset.id}，保存并发布后生成新版本。`;
+      document.querySelector("#createSubtitle").textContent = `正在编辑 ${row.dataset.id}，发布后生成新版本。`;
       statusPill.textContent = "编辑中";
       render();
       switchView("create");
@@ -2096,9 +2179,10 @@ uid_100864</textarea>
       });
       state.dedicated = true;
       state.subject = false;
+      state.water = false;
       state.availability = true;
       state.performance = true;
-      state.mode = "sticky";
+      state.mode = null;
       pricePool.value = "低价池";
       dedicatedCluster.value = "customer-a-dedicated-cluster";
       tpmThreshold.value = "800000";
@@ -2119,6 +2203,12 @@ uid_100864</textarea>
     function showRecordDetail(row) {
       selectedRecord = row;
       document.querySelector("#recordDetailSubtitle").textContent = `${row.dataset.uid} + ${row.dataset.model}`;
+      const baseItems = [
+        ["独立供应商", row.dataset.dedicated === "true" ? "开启" : "关闭"],
+        ...(row.dataset.dedicated === "true" ? [["专属供应商集群", "customer-a-dedicated-cluster"]] : []),
+        ["客供主体一致性", row.dataset.subject === "true" ? "开启" : "关闭"],
+        ["目标价格池", row.dataset.pricePool]
+      ];
       const sections = [
         {
           title: "基本信息",
@@ -2133,11 +2223,7 @@ uid_100864</textarea>
         },
         {
           title: "基础约束",
-          items: [
-            ["独立供应商", row.dataset.dedicated === "true" ? "开启" : "关闭"],
-            ["客供主体一致性", row.dataset.subject === "true" ? "开启" : "关闭"],
-            ["目标价格池", row.dataset.pricePool]
-          ]
+          items: baseItems
         },
         {
           title: "水位路由",
@@ -2166,12 +2252,16 @@ uid_100864</textarea>
     function showRecordConfirm(row, action) {
       selectedRecord = row;
       pendingRecordAction = action;
-      const actionText = action === "disable" ? "停用" : action === "rollback" ? "回滚" : action === "enable" ? "启用" : action;
+      const actionText = action === "disable" ? "停用" : action === "rollback" ? "回滚" : action === "enable" ? "启用" : action === "delete" ? "删除" : action;
       recordConfirmTitle.textContent = `确认${actionText}`;
       recordConfirmSubtitle.textContent = `${row.dataset.uid} + ${row.dataset.model}`;
-      recordConfirmBody.textContent = action === "rollback"
-        ? `确认回滚该配置到上一版本？回滚后 ${row.dataset.uid} + ${row.dataset.model} 会恢复历史路由配置。`
-        : `确认${actionText}该配置？该操作会影响 ${row.dataset.uid} + ${row.dataset.model} 的路由策略。`;
+      if (action === "rollback") {
+        recordConfirmBody.textContent = `确认回滚该配置到上一版本？回滚后 ${row.dataset.uid} + ${row.dataset.model} 会恢复历史路由配置。`;
+      } else if (action === "delete") {
+        recordConfirmBody.textContent = `确认删除该路由策略？删除后 ${row.dataset.uid} + ${row.dataset.model} 的路由将恢复至默认。`;
+      } else {
+        recordConfirmBody.textContent = `确认${actionText}该配置？该操作会影响 ${row.dataset.uid} + ${row.dataset.model} 的路由策略。`;
+      }
       openModal("recordConfirmModal");
     }
 
@@ -2228,10 +2318,11 @@ uid_100864</textarea>
         ? "独立供应商已开启，客供主体一致性已自动关闭。"
         : "开启后仅选择与客户主体一致的供应商；与独立供应商互斥。";
       dedicatedCluster.disabled = !state.dedicated;
+      dedicatedClusterField.style.display = state.dedicated ? "flex" : "none";
 
       pricePool.disabled = !hasMPrefixModel;
       pricePoolHelp.textContent = hasMPrefixModel
-        ? "当前已选择 m 开头模型，可配置高低价池。"
+        ? "当前已选择 m 开头模型，可配置高低价池。配置后只针对所选中的海外模型生效。"
         : "未选择 m 开头模型，目标价格池不可配置。";
 
       const baseParts = [];
@@ -2240,21 +2331,28 @@ uid_100864</textarea>
       baseParts.push(hasMPrefixModel ? `目标价格池为${pricePool.value}` : "目标价格池不适用");
       document.querySelector("#summaryBase").textContent = `${baseParts.join("；")}。`;
 
-      document.querySelector("#summaryWater").textContent =
-        `实时 TPM 低于 ${tpmValue} 进入 ${lowWaterSupplier.value}，高于或等于 ${tpmValue} 进入 ${highWaterSupplier.value}。`;
+      waterConfig.style.display = state.water ? "block" : "none";
+      waterTag.textContent = state.water ? "已开启" : "未开启";
+      waterTag.classList.toggle("green", state.water);
+      document.querySelector("#summaryWater").textContent = state.water
+        ? `实时 TPM 低于 ${tpmValue} 进入 ${lowWaterSupplier.value}，高于或等于 ${tpmValue} 进入 ${highWaterSupplier.value}。`
+        : "流量水位配置未开启。";
 
       modeTabs.forEach(tab => tab.classList.toggle("active", tab.dataset.mode === state.mode));
       const isSticky = state.mode === "sticky";
-      stickyConfig.style.opacity = isSticky ? "1" : ".48";
-      lengthConfig.style.opacity = isSticky ? ".58" : "1";
-      lengthSelects.forEach(item => item.disabled = isSticky);
-      document.querySelector("#modeHint").textContent = isSticky
-        ? "当前启用“会话粘滞性”，无需选择哈希字段和优先级；长度路由配置置灰不可编辑。"
-        : "当前启用“区分长度路由”，会话粘滞配置置灰；短、中、长、超长请求分别选择目标集群。";
+      const isLength = state.mode === "length";
+      stickyConfig.style.display = isSticky ? "flex" : "none";
+      lengthConfig.style.display = isLength ? "block" : "none";
+      lengthSelects.forEach(item => item.disabled = !isLength);
+      modeHintBox.style.display = isLength ? "flex" : "none";
+      document.querySelector("#modeHint").textContent = "当前启用“区分长度路由”，短、中、长、超长请求分别选择目标集群。";
       document.querySelector("#summaryMode").textContent = isSticky
         ? "当前使用会话粘滞，优先保障相同会话的缓存命中率。"
-        : "当前使用区分长度路由，按请求长度进入对应集群。";
+        : isLength
+          ? "当前使用区分长度路由，按请求长度进入对应集群。"
+          : "未选择调度模式，保持默认供应商调度。";
 
+      performanceConfig.style.display = state.performance ? "grid" : "none";
       autoPriorityHint.classList.toggle("show", state.availability && state.performance);
       if (state.availability && state.performance) {
         document.querySelector("#summaryAuto").textContent = "可用性与性能调度均已开启，先按可用性判断，再按性能阈值判断。";
@@ -2279,7 +2377,7 @@ uid_100864</textarea>
     });
     modeTabs.forEach(tab => {
       tab.addEventListener("click", () => {
-        state.mode = tab.dataset.mode;
+        state.mode = state.mode === tab.dataset.mode ? null : tab.dataset.mode;
         render();
       });
     });
@@ -2293,6 +2391,10 @@ uid_100864</textarea>
     publishBtn.addEventListener("click", () => {
       fillPublishModal();
       openModal("publishModal");
+    });
+    saveDraftBtn.addEventListener("click", () => {
+      statusPill.textContent = "草稿已保存";
+      showToast("保存成功：当前配置已保存为草稿。");
     });
     impactToPublishBtn.addEventListener("click", () => {
       closeModal("impactModal");
@@ -2348,7 +2450,7 @@ uid_100864</textarea>
           loadRecordForEdit(row);
           return;
         }
-        if (action === "disable" || action === "rollback" || action === "enable") {
+        if (action === "disable" || action === "rollback" || action === "enable" || action === "delete") {
           showRecordConfirm(row, action);
         }
       });
@@ -2360,7 +2462,7 @@ uid_100864</textarea>
     });
     recordConfirmBtn.addEventListener("click", () => {
       if (!selectedRecord || !pendingRecordAction) return;
-      const actionText = pendingRecordAction === "disable" ? "停用" : pendingRecordAction === "rollback" ? "回滚" : "启用";
+      const actionText = pendingRecordAction === "disable" ? "停用" : pendingRecordAction === "rollback" ? "回滚" : pendingRecordAction === "delete" ? "删除" : "启用";
       closeModal("recordConfirmModal");
       showToast(`${actionText}操作已确认，原型中不执行真实变更。`);
       selectedRecord = null;
