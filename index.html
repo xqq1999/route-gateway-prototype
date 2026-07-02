@@ -174,9 +174,35 @@
       padding: 22px 24px 40px;
     }
 
+    .route-tabs {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      border-bottom: 1px solid var(--line);
+      margin: -4px 0 18px;
+    }
+
+    .route-tab {
+      min-width: 150px;
+      height: 42px;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: #475569;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .route-tab.active {
+      border-bottom-color: #1890ff;
+      color: #0b7ed8;
+      font-weight: 800;
+    }
+
     .view.hidden,
     .top-actions.hidden,
-    .interaction-set.hidden {
+    .interaction-set.hidden,
+    .hidden {
       display: none;
     }
 
@@ -565,6 +591,37 @@
       color: #174ea6;
       font-weight: 800;
       box-shadow: inset 0 -3px 0 var(--blue);
+    }
+
+    .choice-tags {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .choice-tag {
+      min-width: 86px;
+      height: 34px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: white;
+      color: #475569;
+      cursor: pointer;
+      padding: 0 14px;
+    }
+
+    .choice-tag.active {
+      border-color: var(--blue);
+      background: #eaf1ff;
+      color: #174ea6;
+      font-weight: 800;
+    }
+
+    .choice-tag:disabled,
+    .choice-tags.disabled .choice-tag {
+      background: #f1f5f9;
+      color: #94a3b8;
+      cursor: not-allowed;
     }
 
     .hint {
@@ -1064,6 +1121,52 @@
       font-size: 13px;
     }
 
+    .records-row.generic-row {
+      grid-template-columns: 1.1fr .8fr 1.6fr 1fr .8fr 1fr 1fr;
+    }
+
+    .provider-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .provider-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 120px 36px;
+      gap: 10px;
+      align-items: end;
+    }
+
+    .ratio-field {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 28px;
+      align-items: center;
+      height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      overflow: hidden;
+      background: white;
+    }
+
+    .ratio-field input {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      padding: 0 10px;
+      color: var(--ink);
+    }
+
+    .ratio-field span {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-left: 1px solid var(--line);
+      background: #f8fafc;
+      color: #64748b;
+      font-size: 12px;
+    }
+
     .records-row:last-child {
       border-bottom: 0;
     }
@@ -1341,6 +1444,11 @@
     </aside>
 
     <main class="main">
+      <div class="route-tabs" aria-label="路由配置类型">
+        <button class="route-tab active" data-route-module="user" type="button">用户模型路由配置</button>
+        <button class="route-tab" data-route-module="generic" type="button">通用路由配置</button>
+      </div>
+
       <div class="view hidden" id="createView">
       <div class="form-top">
         <div class="form-titlebar">
@@ -1377,7 +1485,7 @@ uid_100864</textarea>
               <label class="check-option"><input type="checkbox" value="claude-sonnet-4" /> claude-sonnet-4</label>
             </div>
           </div>
-          <div class="help-text">下拉列表支持多选；只有存在 m 开头模型时，目标价格池才可配置。</div>
+          <div class="help-text">下拉列表支持多选；只有存在海外模型时，目标价格池才可配置。</div>
         </div>
       </div>
 
@@ -1387,42 +1495,43 @@ uid_100864</textarea>
             <div class="section-head">
               <div class="section-title">
                 <span class="marker">2</span>
-                <div>基础路由能力<small>先确定是否进入专属、主体、价格池等基础约束</small></div>
+                <div>基础路由能力<small>先确定是否进入专属 provider、价格池等基础约束</small></div>
               </div>
             </div>
             <div class="body">
               <div class="switch-row" id="dedicatedRow">
                 <div class="switch-copy">
                   <strong>独立供应商</strong>
-                  <span>开启后该用户模型只调度至专属集群，不进入通用供应商池。</span>
+                  <span>开启后该用户模型只调度到目标 provider，不进入通用供应商池。</span>
                 </div>
                 <button class="switch on" data-switch="dedicated" title="已开启" aria-label="切换独立供应商"></button>
               </div>
               <div class="field" id="dedicatedClusterField" style="margin:12px 0 4px">
-                <label>专属供应商集群</label>
-                <select class="control" id="dedicatedCluster">
-                  <option>customer-a-dedicated-cluster</option>
-                  <option>customer-b-dedicated-cluster</option>
-                  <option>customer-c-dedicated-cluster</option>
-                  <option>未选择</option>
-                </select>
-              </div>
-              <div class="switch-row" id="subjectRow">
-                <div class="switch-copy">
-                  <strong>客供主体一致性</strong>
-                  <span id="subjectHelp">开启后仅选择与客户主体一致的供应商；与独立供应商互斥。</span>
+                <label>目标 provider 及比例</label>
+                <div class="provider-list" id="dedicatedProviderList">
+                  <div class="provider-row" data-dedicated-provider-row>
+                    <select class="control" data-dedicated-provider-name>
+                      <option>Aliyun-A</option>
+                      <option>Volc-B</option>
+                      <option>Tencent-C</option>
+                      <option>Oversea-X</option>
+                      <option>Fallback-Y</option>
+                    </select>
+                    <div class="ratio-field"><input type="number" value="100" min="0" max="100" data-dedicated-provider-ratio /><span>%</span></div>
+                    <button class="plain-btn" type="button" data-remove-dedicated-provider title="删除 provider">×</button>
+                  </div>
                 </div>
-                <button class="switch" data-switch="subject" title="未开启" aria-label="切换客供主体一致性"></button>
+                <div class="help-text" id="dedicatedProviderHelp" style="margin-top:8px">开启后用户需要手动配置供应商和比例，供应商数量 >= 1，比例总和要等于 100%。当前比例合计 100%。</div>
+                <button class="plain-btn" id="addDedicatedProviderBtn" type="button" style="margin-top:10px">添加 provider</button>
               </div>
               <div class="grid-2" style="margin-top:14px">
                 <div class="field">
                   <label>目标价格池</label>
-                  <select class="control" id="pricePool">
-                    <option>低价池</option>
-                    <option>高价池</option>
-                    <option>不限制</option>
-                  </select>
-                  <div class="help-text" id="pricePoolHelp">当前已选择 m 开头模型，可配置高低价池。配置后只针对所选中的海外模型生效。</div>
+                  <div class="choice-tags" id="pricePool">
+                    <button class="choice-tag active" type="button" data-price-pool="低价池">低价池</button>
+                    <button class="choice-tag" type="button" data-price-pool="高价池">高价池</button>
+                  </div>
+                  <div class="help-text" id="pricePoolHelp">当前已选择海外模型，可配置高低价池。高价池和低价池互斥，只能选择一种，配置后只针对所选中的海外模型生效。</div>
                 </div>
               </div>
             </div>
@@ -1564,16 +1673,16 @@ uid_100864</textarea>
                   <strong>基于可用性的自动调度</strong>
                   <span>开启后根据该模型多个供应商的可用性，自动选择健康供应商。</span>
                 </div>
-                <button class="switch on" data-switch="availability" title="已开启" aria-label="切换基于可用性的自动调度"></button>
+                <button class="switch" data-switch="availability" title="未开启" aria-label="切换基于可用性的自动调度"></button>
               </div>
               <div class="switch-row">
                 <div class="switch-copy">
                   <strong>基于性能的自动调度</strong>
                   <span>开启后监控 TTFT 与 TPOT，超过阈值时进入自动调度。</span>
                 </div>
-                <button class="switch on" data-switch="performance" title="已开启" aria-label="切换基于性能的自动调度"></button>
+                <button class="switch" data-switch="performance" title="未开启" aria-label="切换基于性能的自动调度"></button>
               </div>
-              <div class="priority-hint show" id="autoPriorityHint">基于可用性的自动调度优先级 > 基于性能的自动调度优先级。两个能力同时开启时，系统先判断供应商是否可用，再判断性能阈值。</div>
+              <div class="priority-hint" id="autoPriorityHint">基于可用性的自动调度优先级 > 基于性能的自动调度优先级。两个能力同时开启时，系统先判断供应商是否可用，再判断性能阈值。</div>
               <div class="grid-3" id="performanceConfig" style="margin-top:14px">
                 <div class="metric-box">
                   <strong>TTFT 阈值</strong>
@@ -1609,7 +1718,7 @@ uid_100864</textarea>
           </div>
           <div class="summary-item">
             <span class="step">2</span>
-            <div>检查基础约束<span id="summaryBase">独立供应商已开启，主体一致性不可同时开启；目标价格池为低价池。</span></div>
+            <div>检查基础约束<span id="summaryBase">独立供应商已开启，目标 provider 为 Aliyun-A 100%；目标价格池为低价池。</span></div>
           </div>
           <div class="summary-item">
             <span class="step">3</span>
@@ -1621,10 +1730,310 @@ uid_100864</textarea>
           </div>
           <div class="summary-item">
             <span class="step">5</span>
-            <div>自动调度兜底<span id="summaryAuto">可用性与性能调度均已开启，先按可用性判断，再按性能阈值判断。</span></div>
+            <div>自动调度兜底<span id="summaryAuto">自动调度未开启。</span></div>
           </div>
         </aside>
       </div>
+      </div>
+
+      <div class="view hidden" id="genericCreateView">
+        <div class="form-top">
+          <div class="form-titlebar">
+            <button class="back-btn" id="genericBackBtn" title="返回通用路由列表">‹</button>
+            <h1 class="form-title" id="genericCreateTitle">新建通用路由配置</h1>
+            <div class="status-strip" style="margin-left:auto">
+              <span class="pill green" id="genericStatusPill">草稿未保存</span>
+              <span class="pill" id="genericProviderPill">Provider 比例 100%</span>
+            </div>
+          </div>
+        </div>
+        <div class="subtitle" style="margin-bottom:18px">通用路由按模型维度生效，未命中用户模型策略时使用该模型的通用路由。</div>
+
+        <div class="config-layout">
+          <div>
+            <section class="section">
+              <div class="section-head">
+                <div class="section-title">
+                  <span class="marker">1</span>
+                  <div>模型与 Provider<small>填写模型名称，并配置后端 provider 与比例</small></div>
+                </div>
+              </div>
+              <div class="body">
+                <div class="grid-2">
+                  <div class="field">
+                    <label>模型名称</label>
+                    <input class="control" id="genericModelName" value="gpt-4.1" placeholder="请输入模型名称" />
+                  </div>
+                  <div class="field">
+                    <label>模型类型</label>
+                    <select class="control" id="genericModelType">
+                      <option value="domestic">国内模型</option>
+                      <option value="overseas">海外模型</option>
+                    </select>
+                    <div class="help-text">选择海外模型后，需要配置高价池、低价池，并固定开启主体一致性。</div>
+                  </div>
+                </div>
+
+                <div class="field" style="margin-top:16px">
+                  <label>后端 provider 及比例</label>
+                  <div class="provider-list" id="genericProviderList">
+                    <div class="provider-row" data-provider-row>
+                      <select class="control" data-provider-name>
+                        <option>Aliyun-A</option>
+                        <option>Volc-B</option>
+                        <option>Tencent-C</option>
+                        <option>Oversea-X</option>
+                        <option>Fallback-Y</option>
+                      </select>
+                      <div class="ratio-field"><input type="number" value="70" min="0" max="100" data-provider-ratio /><span>%</span></div>
+                      <button class="plain-btn" type="button" data-remove-provider title="删除 provider">×</button>
+                    </div>
+                    <div class="provider-row" data-provider-row>
+                      <select class="control" data-provider-name>
+                        <option>Volc-B</option>
+                        <option>Aliyun-A</option>
+                        <option>Tencent-C</option>
+                        <option>Oversea-X</option>
+                        <option>Fallback-Y</option>
+                      </select>
+                      <div class="ratio-field"><input type="number" value="30" min="0" max="100" data-provider-ratio /><span>%</span></div>
+                      <button class="plain-btn" type="button" data-remove-provider title="删除 provider">×</button>
+                    </div>
+                  </div>
+                  <div class="help-text" id="genericProviderHelp" style="margin-top:8px">当前比例合计 100%。</div>
+                  <button class="plain-btn" id="addProviderBtn" type="button" style="margin-top:10px">添加 provider</button>
+                </div>
+              </div>
+            </section>
+
+            <section class="section hidden" id="genericOverseasConfig">
+              <div class="section-head">
+                <div class="section-title">
+                  <span class="marker">2</span>
+                  <div>海外模型约束<small>海外模型需要区分价格池，并默认开启主体一致性</small></div>
+                </div>
+              </div>
+              <div class="body">
+                <div class="grid-2">
+                  <div class="field">
+                    <label>高价池</label>
+                    <select class="control" id="genericHighPricePool">
+                      <option>high-price-oversea-pool</option>
+                      <option>premium-global-pool</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label>低价池</label>
+                    <select class="control" id="genericLowPricePool">
+                      <option>low-price-oversea-pool</option>
+                      <option>standard-global-pool</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="switch-row disabled" style="margin-top:12px">
+                  <div class="switch-copy">
+                    <strong>主体一致性</strong>
+                    <span>海外模型默认开启主体一致性，页面展示但不支持修改。</span>
+                  </div>
+                  <button class="switch on" type="button" disabled title="默认开启"></button>
+                </div>
+              </div>
+            </section>
+
+            <section class="section">
+              <div class="section-head">
+                <div class="section-title">
+                  <span class="marker">3</span>
+                  <div>调度模式<small>默认不选择，用户可手动开启一种调度模式</small></div>
+                </div>
+                <span class="tag amber">互斥配置</span>
+              </div>
+              <div class="body">
+                <div class="mode-tabs">
+                  <div class="mode-tab" data-generic-mode="sticky">会话粘滞性<br><span style="font-weight:500">按哈希优先命中相同供应商</span></div>
+                  <div class="mode-tab" data-generic-mode="length">区分长度路由<br><span style="font-weight:500">按请求长度选择集群</span></div>
+                </div>
+                <div class="hint" id="genericModeHintBox">
+                  <span class="marker">!</span>
+                  <span id="genericModeHint">当前未选择调度模式，可保持默认供应商调度。</span>
+                </div>
+                <div class="hint" id="genericStickyConfig">
+                  <span class="marker">i</span>
+                  <span>开启会话粘滞性后，系统使用网关内置哈希规则优先调度至相同供应商。</span>
+                </div>
+                <div class="table length-table" id="genericLengthConfig" style="margin-top:14px">
+                  <div class="table-row head">
+                    <div class="table-cell">请求长度</div>
+                    <div class="table-cell">目标集群</div>
+                  </div>
+                  <div class="table-row">
+                    <div class="table-cell">短请求</div>
+                    <div class="table-cell"><select class="select-control"><option>short-context-cluster</option><option>middle-context-cluster</option></select></div>
+                  </div>
+                  <div class="table-row">
+                    <div class="table-cell">中等请求</div>
+                    <div class="table-cell"><select class="select-control"><option>middle-context-cluster</option><option>short-context-cluster</option></select></div>
+                  </div>
+                  <div class="table-row">
+                    <div class="table-cell">长请求</div>
+                    <div class="table-cell"><select class="select-control"><option>long-context-cluster</option><option>ultra-long-context-cluster</option></select></div>
+                  </div>
+                  <div class="table-row">
+                    <div class="table-cell">超长请求</div>
+                    <div class="table-cell"><select class="select-control"><option>ultra-long-context-cluster</option><option>long-context-cluster</option></select></div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="section">
+              <div class="section-head">
+                <div class="section-title">
+                  <span class="marker">4</span>
+                  <div>自动调度<small>默认关闭，需用户手动开启</small></div>
+                </div>
+                <span class="tag green">可叠加开启</span>
+              </div>
+              <div class="body">
+                <div class="switch-row">
+                  <div class="switch-copy">
+                    <strong>基于可用性的自动调度</strong>
+                    <span>开启后根据该模型多个 provider 的可用性，自动选择健康 provider。</span>
+                  </div>
+                  <button class="switch" data-generic-switch="availability" title="未开启" aria-label="切换基于可用性的自动调度"></button>
+                </div>
+                <div class="switch-row">
+                  <div class="switch-copy">
+                    <strong>基于性能的自动调度</strong>
+                    <span>开启后监控 TTFT 与 TPOT，超过阈值时进入自动调度。</span>
+                  </div>
+                  <button class="switch" data-generic-switch="performance" title="未开启" aria-label="切换基于性能的自动调度"></button>
+                </div>
+                <div class="priority-hint" id="genericAutoPriorityHint">基于可用性的自动调度优先级 > 基于性能的自动调度优先级。两个能力同时开启时，系统先判断 provider 是否可用，再判断性能阈值。</div>
+                <div class="grid-3" id="genericPerformanceConfig" style="margin-top:14px">
+                  <div class="metric-box">
+                    <strong>TTFT 阈值</strong>
+                    <input class="number-control" id="genericTtft" type="number" value="1200" min="0" />
+                  </div>
+                  <div class="metric-box">
+                    <strong>TPOT 阈值</strong>
+                    <input class="number-control" id="genericTpot" type="number" value="80" min="0" />
+                  </div>
+                  <div class="metric-box">
+                    <strong>调度观察窗口</strong>
+                    <input class="number-control" id="genericWindow" type="number" value="5" min="1" />
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <div class="modal-actions" style="border:1px solid var(--line);border-radius:8px;background:#fbfcfe;margin-bottom:16px">
+              <button class="plain-btn" id="genericSaveBtn" type="button">保存</button>
+              <button class="primary-btn" id="genericPublishBtn" type="button">发布</button>
+            </div>
+          </div>
+
+          <aside class="route-summary">
+            <div class="summary-head">通用路由生效预览</div>
+            <div class="summary-item">
+              <span class="step">1</span>
+              <div>匹配模型<span id="genericSummaryModel">模型 gpt-4.1 使用通用路由。</span></div>
+            </div>
+            <div class="summary-item">
+              <span class="step">2</span>
+              <div>Provider 分流<span id="genericSummaryProviders">Aliyun-A 70%，Volc-B 30%。</span></div>
+            </div>
+            <div class="summary-item">
+              <span class="step">3</span>
+              <div>海外约束<span id="genericSummaryOverseas">国内模型，不需要价格池与主体一致性约束。</span></div>
+            </div>
+            <div class="summary-item">
+              <span class="step">4</span>
+              <div>调度兜底<span id="genericSummarySchedule">未开启调度模式与自动调度。</span></div>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      <div class="view hidden" id="genericRecordsView">
+        <div class="page-head">
+          <div>
+            <h1>通用路由配置</h1>
+            <div class="subtitle">查询模型维度的通用路由策略，未命中用户模型策略时按通用路由生效。</div>
+          </div>
+          <div class="status-strip">
+            <span class="pill green">已发布 3 条</span>
+            <span class="pill">最近发布：2026-07-01 18:30</span>
+          </div>
+        </div>
+
+        <section class="records-panel">
+          <span class="page-callout float">1</span>
+          <div class="records-toolbar">
+            <button class="primary-btn" id="genericNewBtn"><span class="page-callout">2</span> 新建</button>
+            <div class="records-search">
+              <input class="search-box" id="genericModelFilter" placeholder="筛选模型" />
+              <select class="records-select" id="genericTypeFilter">
+                <option value="all">全部类型</option>
+                <option value="domestic">国内模型</option>
+                <option value="overseas">海外模型</option>
+              </select>
+              <button class="icon-btn" id="genericRefreshBtn" style="color:#64748b;background:white;border-color:#d8dee8" title="刷新">↻</button>
+            </div>
+          </div>
+
+          <div class="records-table" id="genericRecordsTable">
+            <div class="records-row generic-row head">
+              <div class="records-cell">模型名称</div>
+              <div class="records-cell">模型类型</div>
+              <div class="records-cell">Provider 及比例</div>
+              <div class="records-cell">价格池</div>
+              <div class="records-cell">状态</div>
+              <div class="records-cell">更新时间</div>
+              <div class="records-cell">操作</div>
+            </div>
+            <div class="records-row generic-row" data-generic-row data-model="gpt-4.1" data-type="domestic" data-providers="Aliyun-A 70%；Volc-B 30%" data-pool="不适用" data-status="active" data-time="2026-07-01 18:30:00" data-mode="未开启" data-auto="未开启">
+              <div class="records-cell">gpt-4.1</div>
+              <div class="records-cell">国内模型</div>
+              <div class="records-cell">Aliyun-A 70%；Volc-B 30%</div>
+              <div class="records-cell">不适用</div>
+              <div class="records-cell"><span class="status-dot green"></span>生效中</div>
+              <div class="records-cell">2026-07-01<span class="sub">18:30:00</span></div>
+              <div class="records-cell"><div class="row-actions"><button class="text-btn" data-generic-action="detail">详情</button><button class="text-btn" data-generic-action="edit">编辑</button><button class="text-btn" data-generic-action="delete">删除</button></div></div>
+            </div>
+            <div class="records-row generic-row" data-generic-row data-model="m-gpt-4.1" data-type="overseas" data-providers="Oversea-X 60%；Fallback-Y 40%" data-pool="高价池 high-price-oversea-pool；低价池 low-price-oversea-pool" data-status="active" data-time="2026-07-01 17:12:00" data-mode="会话粘滞性" data-auto="可用性调度">
+              <div class="records-cell">m-gpt-4.1</div>
+              <div class="records-cell">海外模型</div>
+              <div class="records-cell">Oversea-X 60%；Fallback-Y 40%</div>
+              <div class="records-cell">高价池 / 低价池</div>
+              <div class="records-cell"><span class="status-dot green"></span>生效中</div>
+              <div class="records-cell">2026-07-01<span class="sub">17:12:00</span></div>
+              <div class="records-cell"><div class="row-actions"><button class="text-btn" data-generic-action="detail">详情</button><button class="text-btn" data-generic-action="edit">编辑</button><button class="text-btn" data-generic-action="delete">删除</button></div></div>
+            </div>
+            <div class="records-row generic-row" data-generic-row data-model="qwen-plus" data-type="domestic" data-providers="Tencent-C 100%" data-pool="不适用" data-status="active" data-time="2026-06-29 11:05:00" data-mode="区分长度路由" data-auto="性能调度">
+              <div class="records-cell">qwen-plus</div>
+              <div class="records-cell">国内模型</div>
+              <div class="records-cell">Tencent-C 100%</div>
+              <div class="records-cell">不适用</div>
+              <div class="records-cell"><span class="status-dot green"></span>生效中</div>
+              <div class="records-cell">2026-06-29<span class="sub">11:05:00</span></div>
+              <div class="records-cell"><div class="row-actions"><button class="text-btn" data-generic-action="detail">详情</button><button class="text-btn" data-generic-action="edit">编辑</button><button class="text-btn" data-generic-action="delete">删除</button></div></div>
+            </div>
+          </div>
+
+          <div class="pager">
+            <span id="genericCountText">共 3 条，已筛选 3 条数据</span>
+            <div class="page-buttons">
+              <button class="page-btn">‹</button>
+              <button class="page-btn active">1</button>
+              <button class="page-btn">›</button>
+              <select class="records-select">
+                <option>20 条 / 页</option>
+                <option>50 条 / 页</option>
+              </select>
+            </div>
+          </div>
+        </section>
       </div>
 
       <div class="view" id="recordsView">
@@ -1742,13 +2151,13 @@ uid_100864</textarea>
                 </div>
               </div>
             </div>
-            <div class="records-row" data-record-row data-id="route-20260628-006" data-uid="uid_310028" data-model="m-qwen-plus" data-status="disabled" data-publisher="chenli" data-time="2026-06-28 14:05:36" data-summary="主体一致性；高价池；性能调度" data-mode="sticky" data-dedicated="false" data-subject="true" data-price-pool="高价池" data-tpm="600000" data-low-supplier="Tencent-C" data-high-supplier="Oversea-X">
+            <div class="records-row" data-record-row data-id="route-20260628-006" data-uid="uid_310028" data-model="m-qwen-plus" data-status="disabled" data-publisher="chenli" data-time="2026-06-28 14:05:36" data-summary="高价池；性能调度" data-mode="sticky" data-dedicated="false" data-price-pool="高价池" data-tpm="600000" data-low-supplier="Tencent-C" data-high-supplier="Oversea-X">
               <div class="records-cell">uid_310028</div>
               <div class="records-cell">m-qwen-plus</div>
               <div class="records-cell">2026-06-28<span class="sub">14:05:36</span></div>
               <div class="records-cell">chenli</div>
               <div class="records-cell"><span class="status-dot"></span>已停用</div>
-              <div class="records-cell">主体一致性；高价池；性能调度</div>
+              <div class="records-cell">高价池；性能调度</div>
               <div class="records-cell">
                 <div class="row-actions">
                   <button class="text-btn" data-record-action="detail">详情</button>
@@ -1836,7 +2245,7 @@ uid_100864</textarea>
             <ul>
               <li>配置维度为 UID + 模型。</li>
               <li>UID 支持换行或英文分号分隔；模型通过下拉列表多选。</li>
-              <li>只有选择 m 开头模型时，目标价格池可编辑。</li>
+              <li>只有选择海外模型时，目标价格池可编辑。</li>
             </ul>
           </div>
         </div>
@@ -1845,9 +2254,9 @@ uid_100864</textarea>
           <div class="interaction-copy">
             <h3>基础路由能力</h3>
             <ul>
-              <li>独立供应商用于配置专属集群。</li>
-              <li>独立供应商与客供主体一致性互斥，开启一项会自动关闭另一项。</li>
-              <li>基础能力默认关闭，按需显式开启。</li>
+              <li>独立供应商用于配置目标 provider 及比例。</li>
+              <li>开启后供应商数量需 >= 1，比例总和必须等于 100。</li>
+              <li>未开启独立供应商且未配置调度模式、自动调度时，默认走通用逻辑。</li>
             </ul>
           </div>
         </div>
@@ -1867,7 +2276,7 @@ uid_100864</textarea>
           <div class="interaction-copy">
             <h3>调度模式</h3>
             <ul>
-              <li>调度模式可不选，未选择时保持默认供应商调度。</li>
+              <li>调度模式可不选，未选择且未配置独立供应商、自动调度时默认走通用逻辑。</li>
               <li>会话粘滞性与区分长度路由互斥。</li>
               <li>选择长度路由时，才展示短、中、长、超长请求集群配置。</li>
             </ul>
@@ -1878,9 +2287,54 @@ uid_100864</textarea>
           <div class="interaction-copy">
             <h3>自动调度与发布</h3>
             <ul>
-              <li>可用性调度与性能调度可叠加开启。</li>
+              <li>可用性调度与性能调度默认关闭，可叠加开启。</li>
               <li>两者同时开启时，可用性调度优先级高于性能调度。</li>
               <li>发布前可预览影响范围，确认后模拟发布成功。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="interaction-set hidden" id="genericGuide">
+        <div class="interaction-step">
+          <span class="interaction-dot">1</span>
+          <div class="interaction-copy">
+            <h3>通用路由列表</h3>
+            <ul>
+              <li>通过顶部页签切换到“通用路由配置”。</li>
+              <li>列表按模型维度展示通用路由，未命中用户模型策略时生效。</li>
+              <li>支持按模型名称、模型类型筛选。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="interaction-step">
+          <span class="interaction-dot">2</span>
+          <div class="interaction-copy">
+            <h3>新建通用配置</h3>
+            <ul>
+              <li>点击“新建”进入通用路由配置页，顶部返回箭头回到列表。</li>
+              <li>模型名称支持手动填入。</li>
+              <li>Provider 支持配置多个后端及比例，页面实时提示比例合计。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="interaction-step">
+          <span class="interaction-dot">3</span>
+          <div class="interaction-copy">
+            <h3>海外模型规则</h3>
+            <ul>
+              <li>选择海外模型后展示高价池、低价池配置。</li>
+              <li>海外模型默认开启主体一致性，展示但不支持修改。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="interaction-step">
+          <span class="interaction-dot">4</span>
+          <div class="interaction-copy">
+            <h3>调度与发布</h3>
+            <ul>
+              <li>调度模式和自动调度默认关闭，需用户手动开启。</li>
+              <li>性能调度关闭时，不展示 TTFT、TPOT 等阈值配置。</li>
+              <li>保存只保存草稿，发布在原型中模拟发布反馈。</li>
             </ul>
           </div>
         </div>
@@ -1991,11 +2445,16 @@ uid_100864</textarea>
   <script>
     const state = {
       dedicated: true,
-      subject: false,
       water: false,
-      availability: true,
-      performance: true,
+      availability: false,
+      performance: false,
       mode: null
+    };
+
+    const genericState = {
+      mode: null,
+      availability: false,
+      performance: false
     };
 
     const uidInput = document.querySelector("#uidInput");
@@ -2005,12 +2464,12 @@ uid_100864</textarea>
     const modelInputs = [...document.querySelectorAll("#modelSelect input")];
     const pricePool = document.querySelector("#pricePool");
     const pricePoolHelp = document.querySelector("#pricePoolHelp");
-    const dedicatedCluster = document.querySelector("#dedicatedCluster");
     const dedicatedClusterField = document.querySelector("#dedicatedClusterField");
+    const dedicatedProviderList = document.querySelector("#dedicatedProviderList");
+    const dedicatedProviderHelp = document.querySelector("#dedicatedProviderHelp");
+    const addDedicatedProviderBtn = document.querySelector("#addDedicatedProviderBtn");
     const switches = [...document.querySelectorAll("[data-switch]")];
     const dedicatedRow = document.querySelector("#dedicatedRow");
-    const subjectRow = document.querySelector("#subjectRow");
-    const subjectHelp = document.querySelector("#subjectHelp");
     const waterTag = document.querySelector("#waterTag");
     const waterConfig = document.querySelector("#waterConfig");
     const tpmThreshold = document.querySelector("#tpmThreshold");
@@ -2033,10 +2492,14 @@ uid_100864</textarea>
     const app = document.querySelector("#app");
     const createView = document.querySelector("#createView");
     const recordsView = document.querySelector("#recordsView");
+    const genericCreateView = document.querySelector("#genericCreateView");
+    const genericRecordsView = document.querySelector("#genericRecordsView");
     const topActions = document.querySelector(".top-actions");
     const crumbs = document.querySelector(".crumbs");
     const recordsGuide = document.querySelector("#recordsGuide");
     const createGuide = document.querySelector("#createGuide");
+    const genericGuide = document.querySelector("#genericGuide");
+    const routeTabs = [...document.querySelectorAll("[data-route-module]")];
     const backToRecordsBtn = document.querySelector("#backToRecordsBtn");
     const recordNewBtn = document.querySelector("#recordNewBtn");
     const recordStatusFilter = document.querySelector("#recordStatusFilter");
@@ -2055,6 +2518,31 @@ uid_100864</textarea>
     const recordConfirmSubtitle = document.querySelector("#recordConfirmSubtitle");
     const recordConfirmBody = document.querySelector("#recordConfirmBody");
     const recordConfirmBtn = document.querySelector("#recordConfirmBtn");
+    const genericNewBtn = document.querySelector("#genericNewBtn");
+    const genericBackBtn = document.querySelector("#genericBackBtn");
+    const genericModelName = document.querySelector("#genericModelName");
+    const genericModelType = document.querySelector("#genericModelType");
+    const genericOverseasConfig = document.querySelector("#genericOverseasConfig");
+    const genericProviderList = document.querySelector("#genericProviderList");
+    const addProviderBtn = document.querySelector("#addProviderBtn");
+    const genericProviderHelp = document.querySelector("#genericProviderHelp");
+    const genericProviderPill = document.querySelector("#genericProviderPill");
+    const genericModeTabs = [...document.querySelectorAll("[data-generic-mode]")];
+    const genericModeHintBox = document.querySelector("#genericModeHintBox");
+    const genericModeHint = document.querySelector("#genericModeHint");
+    const genericStickyConfig = document.querySelector("#genericStickyConfig");
+    const genericLengthConfig = document.querySelector("#genericLengthConfig");
+    const genericSwitches = [...document.querySelectorAll("[data-generic-switch]")];
+    const genericPerformanceConfig = document.querySelector("#genericPerformanceConfig");
+    const genericAutoPriorityHint = document.querySelector("#genericAutoPriorityHint");
+    const genericStatusPill = document.querySelector("#genericStatusPill");
+    const genericSaveBtn = document.querySelector("#genericSaveBtn");
+    const genericPublishBtn = document.querySelector("#genericPublishBtn");
+    const genericModelFilter = document.querySelector("#genericModelFilter");
+    const genericTypeFilter = document.querySelector("#genericTypeFilter");
+    const genericRefreshBtn = document.querySelector("#genericRefreshBtn");
+    const genericRows = [...document.querySelectorAll("[data-generic-row]")];
+    const genericCountText = document.querySelector("#genericCountText");
     let selectedRecord = null;
     let pendingRecordAction = null;
 
@@ -2071,15 +2559,26 @@ uid_100864</textarea>
         .map(input => input.value);
     }
 
+    function pricePoolValue() {
+      const active = pricePool.querySelector(".choice-tag.active");
+      return active ? active.dataset.pricePool : "低价池";
+    }
+
+    function setPricePool(value) {
+      pricePool.querySelectorAll(".choice-tag").forEach(button => {
+        button.classList.toggle("active", button.dataset.pricePool === value);
+      });
+    }
+
     function getSnapshot() {
       const uids = parseUids();
       const models = selectedModels();
       const hasMPrefixModel = models.some(model => model.startsWith("m"));
       const tpmValue = tpmThreshold.value || "0";
+      const dedicatedProviders = dedicatedProviderSummary();
       const baseParts = [
-        state.dedicated ? `独立供应商：${dedicatedCluster.value}` : "独立供应商：未开启",
-        state.subject ? "主体一致性：已开启" : "主体一致性：未开启",
-        hasMPrefixModel ? `目标价格池：${pricePool.value}` : "目标价格池：不适用"
+        state.dedicated ? `独立供应商：${dedicatedProviders.join("，")}` : "独立供应商：未开启",
+        hasMPrefixModel ? `目标价格池：${pricePoolValue()}` : "目标价格池：不适用"
       ];
       return {
         uids,
@@ -2138,13 +2637,226 @@ uid_100864</textarea>
       const isRecords = view === "records";
       createView.classList.toggle("hidden", isRecords);
       recordsView.classList.toggle("hidden", !isRecords);
+      genericCreateView.classList.add("hidden");
+      genericRecordsView.classList.add("hidden");
       app.classList.toggle("records-mode", isRecords);
       topActions.classList.toggle("hidden", isRecords);
       recordsGuide.classList.toggle("hidden", !isRecords);
       createGuide.classList.toggle("hidden", isRecords);
+      genericGuide.classList.add("hidden");
+      routeTabs.forEach(tab => tab.classList.toggle("active", tab.dataset.routeModule === "user"));
       crumbs.textContent = isRecords
         ? "路由策略 / Higress 网关配置 / 发布记录查询"
         : "路由策略 / Higress 网关配置 / 新建用户模型策略";
+    }
+
+    function switchGenericView(view) {
+      const isRecords = view === "records";
+      createView.classList.add("hidden");
+      recordsView.classList.add("hidden");
+      genericCreateView.classList.toggle("hidden", isRecords);
+      genericRecordsView.classList.toggle("hidden", !isRecords);
+      app.classList.toggle("records-mode", isRecords);
+      topActions.classList.add("hidden");
+      recordsGuide.classList.add("hidden");
+      createGuide.classList.add("hidden");
+      genericGuide.classList.remove("hidden");
+      routeTabs.forEach(tab => tab.classList.toggle("active", tab.dataset.routeModule === "generic"));
+      crumbs.textContent = isRecords
+        ? "路由策略 / Higress 网关配置 / 通用路由配置"
+        : "路由策略 / Higress 网关配置 / 新建通用路由";
+    }
+
+    function providerRows() {
+      return [...genericProviderList.querySelectorAll("[data-provider-row]")];
+    }
+
+    function providerRatioTotal(rows, ratioSelector) {
+      return rows
+        .map(row => Number(row.querySelector(ratioSelector).value || 0))
+        .reduce((sum, item) => sum + item, 0);
+    }
+
+    function dedicatedProviderRows() {
+      return [...dedicatedProviderList.querySelectorAll("[data-dedicated-provider-row]")];
+    }
+
+    function dedicatedProviderSummary() {
+      return dedicatedProviderRows().map(row => {
+        const name = row.querySelector("[data-dedicated-provider-name]").value;
+        const ratio = row.querySelector("[data-dedicated-provider-ratio]").value || "0";
+        return `${name} ${ratio}%`;
+      });
+    }
+
+    function dedicatedProviderTotal() {
+      return providerRatioTotal(dedicatedProviderRows(), "[data-dedicated-provider-ratio]");
+    }
+
+    function genericProviderTotal() {
+      return providerRatioTotal(providerRows(), "[data-provider-ratio]");
+    }
+
+    function validateDedicatedProviders() {
+      if (!state.dedicated) return true;
+      const rows = dedicatedProviderRows();
+      const totalRatio = dedicatedProviderTotal();
+      if (rows.length < 1) {
+        showToast("请至少配置 1 个目标 provider。");
+        return false;
+      }
+      if (totalRatio !== 100) {
+        showToast(`目标 provider 比例总和必须为 100%，当前为 ${totalRatio}%。`);
+        dedicatedProviderHelp.style.color = "var(--red)";
+        return false;
+      }
+      return true;
+    }
+
+    function validateGenericProviders() {
+      const rows = providerRows();
+      const totalRatio = genericProviderTotal();
+      if (rows.length < 1) {
+        showToast("请至少配置 1 个后端 provider。");
+        return false;
+      }
+      if (totalRatio !== 100) {
+        showToast(`后端 provider 比例总和必须为 100%，当前为 ${totalRatio}%。`);
+        genericProviderHelp.style.color = "var(--red)";
+        return false;
+      }
+      return true;
+    }
+
+    function providerSummary() {
+      return providerRows().map(row => {
+        const name = row.querySelector("[data-provider-name]").value;
+        const ratio = row.querySelector("[data-provider-ratio]").value || "0";
+        return `${name} ${ratio}%`;
+      });
+    }
+
+    function renderGeneric() {
+      const isOverseas = genericModelType.value === "overseas";
+      const modelName = genericModelName.value.trim() || "未填写模型";
+      const totalRatio = genericProviderTotal();
+      const providers = providerSummary();
+
+      genericOverseasConfig.classList.toggle("hidden", !isOverseas);
+      genericProviderHelp.textContent = `当前比例合计 ${totalRatio}%。${totalRatio === 100 ? "" : " 建议发布前调整为 100%。"}`;
+      genericProviderHelp.style.color = totalRatio === 100 ? "var(--muted)" : "var(--amber)";
+      genericProviderPill.textContent = `Provider 比例 ${totalRatio}%`;
+      document.querySelector("#genericSummaryModel").textContent = `模型 ${modelName} 使用通用路由。`;
+      document.querySelector("#genericSummaryProviders").textContent = providers.length ? `${providers.join("，")}。` : "未配置 provider。";
+      document.querySelector("#genericSummaryOverseas").textContent = isOverseas
+        ? "海外模型，需选择高价池和低价池；主体一致性默认开启且不可修改。"
+        : "国内模型，不需要价格池与主体一致性约束。";
+
+      genericModeTabs.forEach(tab => tab.classList.toggle("active", tab.dataset.genericMode === genericState.mode));
+      const isSticky = genericState.mode === "sticky";
+      const isLength = genericState.mode === "length";
+      genericStickyConfig.style.display = isSticky ? "flex" : "none";
+      genericLengthConfig.style.display = isLength ? "block" : "none";
+      genericModeHintBox.style.display = isLength || !genericState.mode ? "flex" : "none";
+      genericModeHint.textContent = isLength
+        ? "当前启用“区分长度路由”，短、中、长、超长请求分别选择目标集群。"
+        : "当前未选择调度模式，可保持默认供应商调度。";
+
+      genericSwitches.forEach(item => {
+        const key = item.dataset.genericSwitch;
+        item.classList.toggle("on", Boolean(genericState[key]));
+        item.title = genericState[key] ? "已开启" : "未开启";
+      });
+      genericPerformanceConfig.style.display = genericState.performance ? "grid" : "none";
+      genericAutoPriorityHint.classList.toggle("show", genericState.availability && genericState.performance);
+
+      const modeText = isSticky ? "会话粘滞性" : isLength ? "区分长度路由" : "未开启调度模式";
+      const autoText = genericState.availability && genericState.performance
+        ? "可用性调度与性能调度均开启"
+        : genericState.availability
+          ? "仅开启可用性调度"
+          : genericState.performance
+            ? "仅开启性能调度"
+            : "未开启自动调度";
+      document.querySelector("#genericSummarySchedule").textContent = `${modeText}；${autoText}。`;
+    }
+
+    function resetGenericForm() {
+      genericModelName.value = "gpt-4.1";
+      genericModelType.value = "domestic";
+      genericState.mode = null;
+      genericState.availability = false;
+      genericState.performance = false;
+      genericStatusPill.textContent = "草稿未保存";
+      document.querySelector("#genericCreateTitle").textContent = "新建通用路由配置";
+      renderGeneric();
+    }
+
+    function filterGenericRecords() {
+      const modelKeyword = genericModelFilter.value.trim().toLowerCase();
+      const type = genericTypeFilter.value;
+      let visibleCount = 0;
+      genericRows.forEach(row => {
+        const modelMatched = !modelKeyword || row.dataset.model.toLowerCase().includes(modelKeyword);
+        const typeMatched = type === "all" || row.dataset.type === type;
+        const visible = modelMatched && typeMatched;
+        row.style.display = visible ? "" : "none";
+        if (visible) visibleCount += 1;
+      });
+      genericCountText.textContent = `共 ${genericRows.length} 条，已筛选 ${visibleCount} 条数据`;
+    }
+
+    function showGenericDetail(row) {
+      selectedRecord = row;
+      document.querySelector("#recordDetailSubtitle").textContent = `通用路由：${row.dataset.model}`;
+      const sections = [
+        {
+          title: "基本信息",
+          items: [
+            ["模型名称", row.dataset.model],
+            ["模型类型", row.dataset.type === "overseas" ? "海外模型" : "国内模型"],
+            ["状态", "生效中"],
+            ["更新时间", row.dataset.time]
+          ]
+        },
+        {
+          title: "Provider 分流",
+          items: [["Provider 及比例", row.dataset.providers]]
+        },
+        {
+          title: "海外模型约束",
+          items: [
+            ["价格池", row.dataset.pool],
+            ["主体一致性", row.dataset.type === "overseas" ? "默认开启，不支持修改" : "不适用"]
+          ]
+        },
+        {
+          title: "调度配置",
+          items: [
+            ["调度模式", row.dataset.mode],
+            ["自动调度", row.dataset.auto]
+          ]
+        }
+      ];
+      recordDetailList.innerHTML = sections.map(section => (
+        `<section class="detail-section"><h3>${section.title}</h3>${section.items.map(([label, value]) => (
+          `<div class="detail-row"><strong>${label}</strong><span>${value}</span></div>`
+        )).join("")}</section>`
+      )).join("");
+      openModal("recordDetailModal");
+    }
+
+    function loadGenericForEdit(row) {
+      genericModelName.value = row.dataset.model;
+      genericModelType.value = row.dataset.type;
+      genericState.mode = row.dataset.mode === "会话粘滞性" ? "sticky" : row.dataset.mode === "区分长度路由" ? "length" : null;
+      genericState.availability = row.dataset.auto.includes("可用性");
+      genericState.performance = row.dataset.auto.includes("性能");
+      document.querySelector("#genericCreateTitle").textContent = "编辑通用路由配置";
+      genericStatusPill.textContent = "编辑中";
+      renderGeneric();
+      switchGenericView("create");
+      showToast(`已载入 ${row.dataset.model} 的通用路由配置。`);
     }
 
     function setModelSelection(model) {
@@ -2157,10 +2869,9 @@ uid_100864</textarea>
       uidInput.value = row.dataset.uid;
       setModelSelection(row.dataset.model);
       state.dedicated = row.dataset.dedicated === "true";
-      state.subject = row.dataset.subject === "true";
       state.water = true;
       state.mode = row.dataset.mode || "sticky";
-      pricePool.value = row.dataset.pricePool === "不适用" ? "不限制" : row.dataset.pricePool;
+      setPricePool(row.dataset.pricePool === "高价池" ? "高价池" : "低价池");
       tpmThreshold.value = row.dataset.tpm || "800000";
       lowWaterSupplier.value = row.dataset.lowSupplier || "Aliyun-A";
       highWaterSupplier.value = row.dataset.highSupplier || "Oversea-X";
@@ -2178,13 +2889,11 @@ uid_100864</textarea>
         input.checked = input.value === "m-gpt-4.1" || input.value === "m-deepseek-v3";
       });
       state.dedicated = true;
-      state.subject = false;
       state.water = false;
-      state.availability = true;
-      state.performance = true;
+      state.availability = false;
+      state.performance = false;
       state.mode = null;
-      pricePool.value = "低价池";
-      dedicatedCluster.value = "customer-a-dedicated-cluster";
+      setPricePool("低价池");
       tpmThreshold.value = "800000";
       lowWaterSupplier.value = "Aliyun-A";
       highWaterSupplier.value = "Oversea-X";
@@ -2205,8 +2914,7 @@ uid_100864</textarea>
       document.querySelector("#recordDetailSubtitle").textContent = `${row.dataset.uid} + ${row.dataset.model}`;
       const baseItems = [
         ["独立供应商", row.dataset.dedicated === "true" ? "开启" : "关闭"],
-        ...(row.dataset.dedicated === "true" ? [["专属供应商集群", "customer-a-dedicated-cluster"]] : []),
-        ["客供主体一致性", row.dataset.subject === "true" ? "开启" : "关闭"],
+        ...(row.dataset.dedicated === "true" ? [["目标 provider 及比例", "Aliyun-A 100%"]] : []),
         ["目标价格池", row.dataset.pricePool]
       ];
       const sections = [
@@ -2289,8 +2997,6 @@ uid_100864</textarea>
 
     function setSwitch(name, enabled) {
       state[name] = enabled;
-      if (name === "dedicated" && enabled) state.subject = false;
-      if (name === "subject" && enabled) state.dedicated = false;
       render();
     }
 
@@ -2313,22 +3019,22 @@ uid_100864</textarea>
       });
 
       dedicatedRow.classList.toggle("disabled", !state.dedicated);
-      subjectRow.classList.toggle("disabled", !state.subject);
-      subjectHelp.textContent = state.dedicated
-        ? "独立供应商已开启，客供主体一致性已自动关闭。"
-        : "开启后仅选择与客户主体一致的供应商；与独立供应商互斥。";
-      dedicatedCluster.disabled = !state.dedicated;
       dedicatedClusterField.style.display = state.dedicated ? "flex" : "none";
+      const dedicatedTotalRatio = dedicatedProviderTotal();
+      dedicatedProviderHelp.textContent = `开启后用户需要手动配置供应商和比例，供应商数量 >= 1，比例总和要等于 100%。当前比例合计 ${dedicatedTotalRatio}%。`;
+      dedicatedProviderHelp.style.color = dedicatedTotalRatio === 100 ? "var(--muted)" : "var(--amber)";
 
-      pricePool.disabled = !hasMPrefixModel;
+      pricePool.classList.toggle("disabled", !hasMPrefixModel);
+      pricePool.querySelectorAll(".choice-tag").forEach(button => {
+        button.disabled = !hasMPrefixModel;
+      });
       pricePoolHelp.textContent = hasMPrefixModel
-        ? "当前已选择 m 开头模型，可配置高低价池。配置后只针对所选中的海外模型生效。"
-        : "未选择 m 开头模型，目标价格池不可配置。";
+        ? "当前已选择海外模型，可配置高低价池。高价池和低价池互斥，只能选择一种，配置后只针对所选中的海外模型生效。"
+        : "未选择海外模型，目标价格池不可配置。";
 
       const baseParts = [];
-      baseParts.push(state.dedicated ? `独立供应商已开启，专属集群为 ${dedicatedCluster.value}` : "独立供应商未开启");
-      baseParts.push(state.subject ? "主体一致性已开启" : "主体一致性未开启");
-      baseParts.push(hasMPrefixModel ? `目标价格池为${pricePool.value}` : "目标价格池不适用");
+      baseParts.push(state.dedicated ? `独立供应商已开启，目标 provider 为 ${dedicatedProviderSummary().join("，")}` : "独立供应商未开启");
+      baseParts.push(hasMPrefixModel ? `目标价格池为${pricePoolValue()}` : "目标价格池不适用");
       document.querySelector("#summaryBase").textContent = `${baseParts.join("；")}。`;
 
       waterConfig.style.display = state.water ? "block" : "none";
@@ -2344,13 +3050,19 @@ uid_100864</textarea>
       stickyConfig.style.display = isSticky ? "flex" : "none";
       lengthConfig.style.display = isLength ? "block" : "none";
       lengthSelects.forEach(item => item.disabled = !isLength);
-      modeHintBox.style.display = isLength ? "flex" : "none";
-      document.querySelector("#modeHint").textContent = "当前启用“区分长度路由”，短、中、长、超长请求分别选择目标集群。";
+      modeHintBox.style.display = isLength || !state.mode ? "flex" : "none";
+      document.querySelector("#modeHint").textContent = isLength
+        ? "当前启用“区分长度路由”，短、中、长、超长请求分别选择目标集群。"
+        : !state.dedicated && !state.availability && !state.performance
+          ? "未开启独立供应商，且调度模式、自动调度均未配置时，默认走通用逻辑。"
+          : "当前未选择调度模式，可保持默认供应商调度。";
       document.querySelector("#summaryMode").textContent = isSticky
         ? "当前使用会话粘滞，优先保障相同会话的缓存命中率。"
         : isLength
           ? "当前使用区分长度路由，按请求长度进入对应集群。"
-          : "未选择调度模式，保持默认供应商调度。";
+          : !state.dedicated && !state.availability && !state.performance
+            ? "未配置独立供应商、调度模式和自动调度，调度模式默认走通用逻辑。"
+            : "未选择调度模式，保持默认供应商调度。";
 
       performanceConfig.style.display = state.performance ? "grid" : "none";
       autoPriorityHint.classList.toggle("show", state.availability && state.performance);
@@ -2361,19 +3073,68 @@ uid_100864</textarea>
       } else if (state.performance) {
         document.querySelector("#summaryAuto").textContent = "仅开启基于性能的自动调度。";
       } else {
-        document.querySelector("#summaryAuto").textContent = "自动调度未开启。";
+        document.querySelector("#summaryAuto").textContent = !state.dedicated && !state.mode
+          ? "未配置独立供应商、调度模式和自动调度，自动调度默认走通用逻辑。"
+          : "自动调度未开启。";
       }
     }
 
     uidInput.addEventListener("input", render);
+    routeTabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        if (tab.dataset.routeModule === "generic") {
+          switchGenericView("records");
+          filterGenericRecords();
+        } else {
+          switchView("records");
+          filterRecords();
+        }
+      });
+    });
     modelTrigger.addEventListener("click", () => modelSelect.classList.toggle("open"));
     modelInputs.forEach(input => input.addEventListener("change", render));
     switches.forEach(item => {
       item.addEventListener("click", () => setSwitch(item.dataset.switch, !state[item.dataset.switch]));
     });
-    [pricePool, dedicatedCluster, tpmThreshold, lowWaterSupplier, highWaterSupplier].forEach(item => {
+    [tpmThreshold, lowWaterSupplier, highWaterSupplier].forEach(item => {
       item.addEventListener("change", render);
       item.addEventListener("input", render);
+    });
+    pricePool.addEventListener("click", event => {
+      const button = event.target.closest("[data-price-pool]");
+      if (!button || button.disabled) return;
+      setPricePool(button.dataset.pricePool);
+      render();
+    });
+    dedicatedProviderList.addEventListener("input", render);
+    dedicatedProviderList.addEventListener("change", render);
+    dedicatedProviderList.addEventListener("click", event => {
+      const button = event.target.closest("[data-remove-dedicated-provider]");
+      if (!button) return;
+      if (dedicatedProviderRows().length <= 1) {
+        showToast("至少需要保留 1 个目标 provider。");
+        return;
+      }
+      button.closest("[data-dedicated-provider-row]").remove();
+      render();
+    });
+    addDedicatedProviderBtn.addEventListener("click", () => {
+      const row = document.createElement("div");
+      row.className = "provider-row";
+      row.dataset.dedicatedProviderRow = "";
+      row.innerHTML = `
+        <select class="control" data-dedicated-provider-name>
+          <option>Aliyun-A</option>
+          <option>Volc-B</option>
+          <option>Tencent-C</option>
+          <option>Oversea-X</option>
+          <option>Fallback-Y</option>
+        </select>
+        <div class="ratio-field"><input type="number" value="0" min="0" max="100" data-dedicated-provider-ratio /><span>%</span></div>
+        <button class="plain-btn" type="button" data-remove-dedicated-provider title="删除 provider">×</button>
+      `;
+      dedicatedProviderList.appendChild(row);
+      render();
     });
     modeTabs.forEach(tab => {
       tab.addEventListener("click", () => {
@@ -2385,18 +3146,22 @@ uid_100864</textarea>
       if (!modelSelect.contains(event.target)) modelSelect.classList.remove("open");
     });
     previewImpactBtn.addEventListener("click", () => {
+      if (!validateDedicatedProviders()) return;
       fillPreviewModal();
       openModal("impactModal");
     });
     publishBtn.addEventListener("click", () => {
+      if (!validateDedicatedProviders()) return;
       fillPublishModal();
       openModal("publishModal");
     });
     saveDraftBtn.addEventListener("click", () => {
+      if (!validateDedicatedProviders()) return;
       statusPill.textContent = "草稿已保存";
       showToast("保存成功：当前配置已保存为草稿。");
     });
     impactToPublishBtn.addEventListener("click", () => {
+      if (!validateDedicatedProviders()) return;
       closeModal("impactModal");
       fillPublishModal();
       openModal("publishModal");
@@ -2458,10 +3223,21 @@ uid_100864</textarea>
     detailEditBtn.addEventListener("click", () => {
       if (!selectedRecord) return;
       closeModal("recordDetailModal");
+      if (selectedRecord.matches("[data-generic-row]")) {
+        loadGenericForEdit(selectedRecord);
+        return;
+      }
       loadRecordForEdit(selectedRecord);
     });
     recordConfirmBtn.addEventListener("click", () => {
       if (!selectedRecord || !pendingRecordAction) return;
+      if (pendingRecordAction === "genericDelete") {
+        closeModal("recordConfirmModal");
+        showToast(`删除操作已确认，${selectedRecord.dataset.model} 将恢复至默认通用路由。`);
+        selectedRecord = null;
+        pendingRecordAction = null;
+        return;
+      }
       const actionText = pendingRecordAction === "disable" ? "停用" : pendingRecordAction === "rollback" ? "回滚" : pendingRecordAction === "delete" ? "删除" : "启用";
       closeModal("recordConfirmModal");
       showToast(`${actionText}操作已确认，原型中不执行真实变更。`);
@@ -2469,8 +3245,100 @@ uid_100864</textarea>
       pendingRecordAction = null;
     });
 
+    genericNewBtn.addEventListener("click", () => {
+      resetGenericForm();
+      switchGenericView("create");
+    });
+    genericBackBtn.addEventListener("click", () => switchGenericView("records"));
+    genericModelName.addEventListener("input", renderGeneric);
+    genericModelType.addEventListener("change", renderGeneric);
+    genericProviderList.addEventListener("input", renderGeneric);
+    genericProviderList.addEventListener("change", renderGeneric);
+    genericProviderList.addEventListener("click", event => {
+      const button = event.target.closest("[data-remove-provider]");
+      if (!button) return;
+      if (providerRows().length <= 1) {
+        showToast("至少需要保留 1 个 provider。");
+        return;
+      }
+      button.closest("[data-provider-row]").remove();
+      renderGeneric();
+    });
+    addProviderBtn.addEventListener("click", () => {
+      const row = document.createElement("div");
+      row.className = "provider-row";
+      row.dataset.providerRow = "";
+      row.innerHTML = `
+        <select class="control" data-provider-name>
+          <option>Aliyun-A</option>
+          <option>Volc-B</option>
+          <option>Tencent-C</option>
+          <option>Oversea-X</option>
+          <option>Fallback-Y</option>
+        </select>
+        <div class="ratio-field"><input type="number" value="0" min="0" max="100" data-provider-ratio /><span>%</span></div>
+        <button class="plain-btn" type="button" data-remove-provider title="删除 provider">×</button>
+      `;
+      genericProviderList.appendChild(row);
+      renderGeneric();
+    });
+    genericModeTabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        genericState.mode = genericState.mode === tab.dataset.genericMode ? null : tab.dataset.genericMode;
+        renderGeneric();
+      });
+    });
+    genericSwitches.forEach(item => {
+      item.addEventListener("click", () => {
+        const key = item.dataset.genericSwitch;
+        genericState[key] = !genericState[key];
+        renderGeneric();
+      });
+    });
+    genericSaveBtn.addEventListener("click", () => {
+      if (!validateGenericProviders()) return;
+      genericStatusPill.textContent = "草稿已保存";
+      showToast("保存成功：通用路由配置已保存为草稿。");
+    });
+    genericPublishBtn.addEventListener("click", () => {
+      if (!validateGenericProviders()) return;
+      genericStatusPill.textContent = "已发布";
+      showToast("发布成功：通用路由配置已模拟发布。");
+      switchGenericView("records");
+    });
+    genericModelFilter.addEventListener("input", filterGenericRecords);
+    genericTypeFilter.addEventListener("change", filterGenericRecords);
+    genericRefreshBtn.addEventListener("click", () => {
+      filterGenericRecords();
+      showToast("通用路由列表已刷新。");
+    });
+    document.querySelectorAll("[data-generic-action]").forEach(button => {
+      button.addEventListener("click", () => {
+        const row = button.closest("[data-generic-row]");
+        const action = button.dataset.genericAction;
+        if (action === "detail") {
+          showGenericDetail(row);
+          return;
+        }
+        if (action === "edit") {
+          loadGenericForEdit(row);
+          return;
+        }
+        if (action === "delete") {
+          selectedRecord = row;
+          pendingRecordAction = "genericDelete";
+          recordConfirmTitle.textContent = "确认删除";
+          recordConfirmSubtitle.textContent = `通用路由：${row.dataset.model}`;
+          recordConfirmBody.textContent = `确认删除该通用路由策略？删除后 ${row.dataset.model} 的通用路由将恢复至默认。`;
+          openModal("recordConfirmModal");
+        }
+      });
+    });
+
     render();
     filterRecords();
+    renderGeneric();
+    filterGenericRecords();
   </script>
 </body>
 </html>
