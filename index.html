@@ -1109,10 +1109,12 @@
     .records-table {
       border: 1px solid var(--line);
       border-radius: 8px;
-      overflow: hidden;
+      overflow: visible;
+      background: white;
     }
 
     .records-row {
+      position: relative;
       display: grid;
       grid-template-columns: 1fr 1fr 1fr .75fr .8fr 1.7fr 1fr;
       min-height: 54px;
@@ -1182,6 +1184,93 @@
     .records-cell {
       min-width: 0;
       padding: 9px 10px;
+    }
+
+    .records-cell.strategy-cell {
+      overflow: visible;
+    }
+
+    .strategy-thumbs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      position: relative;
+    }
+
+    .strategy-thumb {
+      position: relative;
+      min-width: 42px;
+      height: 28px;
+      border: 1px solid #d8e4f6;
+      border-radius: 6px;
+      background: #f7fbff;
+      color: #2552a3;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 8px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: default;
+    }
+
+    .strategy-thumb.green {
+      border-color: #c9eadc;
+      background: #f0fbf6;
+      color: #12805c;
+    }
+
+    .strategy-thumb.amber {
+      border-color: #f1d39a;
+      background: #fff8ea;
+      color: #9a5b00;
+    }
+
+    .strategy-thumb.violet {
+      border-color: #ddd6fe;
+      background: #f6f3ff;
+      color: #5b4bb7;
+    }
+
+    .strategy-thumb.gray {
+      border-color: #d8dee8;
+      background: #f8fafc;
+      color: #64748b;
+    }
+
+    .strategy-tooltip {
+      display: none;
+      position: absolute;
+      left: 0;
+      top: calc(100% + 8px);
+      z-index: 30;
+      width: 260px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: white;
+      color: #334155;
+      box-shadow: 0 14px 34px rgba(15, 23, 42, .18);
+      padding: 10px 12px;
+      font-size: 12px;
+      line-height: 1.55;
+      font-weight: 500;
+      text-align: left;
+    }
+
+    .strategy-tooltip strong {
+      display: block;
+      color: #1f2933;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+
+    .strategy-thumb:hover {
+      z-index: 40;
+    }
+
+    .strategy-thumb:hover .strategy-tooltip {
+      display: block;
     }
 
     .records-cell .sub {
@@ -1445,7 +1534,7 @@
 
     <main class="main">
       <div class="route-tabs" aria-label="路由配置类型">
-        <button class="route-tab active" data-route-module="user" type="button">用户模型路由配置</button>
+        <button class="route-tab active" data-route-module="user" type="button">用户模型路由策略配置</button>
         <button class="route-tab" data-route-module="generic" type="button">通用路由配置</button>
       </div>
 
@@ -1453,7 +1542,7 @@
       <div class="form-top">
         <div class="form-titlebar">
           <button class="back-btn" id="backToRecordsBtn" title="返回发布记录">‹</button>
-          <h1 class="form-title" id="createTitle">用户模型路由配置</h1>
+          <h1 class="form-title" id="createTitle">用户模型路由策略配置</h1>
           <div class="status-strip" style="margin-left:auto">
             <span class="pill green">草稿已保存</span>
             <span class="pill" id="impactUidPill">预计影响 2 个 UID</span>
@@ -2080,7 +2169,7 @@ uid_100864</textarea>
               <div class="records-cell">发布时间</div>
               <div class="records-cell">发布人</div>
               <div class="records-cell">状态</div>
-              <div class="records-cell">路由摘要</div>
+              <div class="records-cell">路由策略</div>
               <div class="records-cell">操作</div>
             </div>
             <div class="records-row" data-record-row data-id="route-20260701-001" data-uid="uid_100863" data-model="m-gpt-4.1" data-status="active" data-publisher="xqq1999" data-time="2026-07-01 19:42:10" data-summary="TPM 800000；会话粘滞；可用性优先" data-mode="sticky" data-dedicated="true" data-subject="false" data-price-pool="低价池" data-tpm="800000" data-low-supplier="Aliyun-A" data-high-supplier="Oversea-X">
@@ -2089,7 +2178,14 @@ uid_100864</textarea>
               <div class="records-cell">2026-07-01<span class="sub">19:42:10</span></div>
               <div class="records-cell">xqq1999</div>
               <div class="records-cell"><span class="status-dot green"></span>生效中</div>
-              <div class="records-cell">TPM 800000；会话粘滞；可用性优先</div>
+              <div class="records-cell strategy-cell">
+                <div class="strategy-thumbs" aria-label="路由策略缩略图">
+                  <span class="strategy-thumb green">专属<span class="strategy-tooltip"><strong>独立供应商</strong>目标 provider：Aliyun-A 100%。该 UID + 模型只调度到目标 provider，不进入通用供应商池。</span></span>
+                  <span class="strategy-thumb amber">水位<span class="strategy-tooltip"><strong>流量水位配置</strong>TPM 阈值：800000。低于阈值走 Aliyun-A，高于或等于阈值走 Oversea-X。</span></span>
+                  <span class="strategy-thumb violet">粘滞<span class="strategy-tooltip"><strong>会话粘滞性</strong>使用网关内置哈希规则，优先调度至相同供应商。</span></span>
+                  <span class="strategy-thumb">可用<span class="strategy-tooltip"><strong>基于可用性的自动调度</strong>优先判断供应商可用性，再执行后续调度。</span></span>
+                </div>
+              </div>
               <div class="records-cell">
                 <div class="row-actions">
                   <button class="text-btn" data-record-action="detail">详情</button>
@@ -2106,7 +2202,14 @@ uid_100864</textarea>
               <div class="records-cell">2026-07-01<span class="sub">19:42:10</span></div>
               <div class="records-cell">xqq1999</div>
               <div class="records-cell"><span class="status-dot green"></span>生效中</div>
-              <div class="records-cell">TPM 800000；会话粘滞；可用性优先</div>
+              <div class="records-cell strategy-cell">
+                <div class="strategy-thumbs" aria-label="路由策略缩略图">
+                  <span class="strategy-thumb green">专属<span class="strategy-tooltip"><strong>独立供应商</strong>目标 provider：Aliyun-A 100%。该 UID + 模型只调度到目标 provider，不进入通用供应商池。</span></span>
+                  <span class="strategy-thumb amber">水位<span class="strategy-tooltip"><strong>流量水位配置</strong>TPM 阈值：800000。低于阈值走 Aliyun-A，高于或等于阈值走 Oversea-X。</span></span>
+                  <span class="strategy-thumb violet">粘滞<span class="strategy-tooltip"><strong>会话粘滞性</strong>使用网关内置哈希规则，优先调度至相同供应商。</span></span>
+                  <span class="strategy-thumb">可用<span class="strategy-tooltip"><strong>基于可用性的自动调度</strong>优先判断供应商可用性，再执行后续调度。</span></span>
+                </div>
+              </div>
               <div class="records-cell">
                 <div class="row-actions">
                   <button class="text-btn" data-record-action="detail">详情</button>
@@ -2123,7 +2226,12 @@ uid_100864</textarea>
               <div class="records-cell">2026-06-30<span class="sub">22:18:04</span></div>
               <div class="records-cell">xutonghao</div>
               <div class="records-cell"><span class="status-dot green"></span>生效中</div>
-              <div class="records-cell">区分长度路由；长请求独立集群</div>
+              <div class="records-cell strategy-cell">
+                <div class="strategy-thumbs" aria-label="路由策略缩略图">
+                  <span class="strategy-thumb violet">长度<span class="strategy-tooltip"><strong>区分长度路由</strong>短、中、长、超长请求分别选择目标集群。</span></span>
+                  <span class="strategy-thumb gray">长集群<span class="strategy-tooltip"><strong>长请求集群</strong>长请求路由至 long-context-cluster，超长请求路由至 ultra-long-context-cluster。</span></span>
+                </div>
+              </div>
               <div class="records-cell">
                 <div class="row-actions">
                   <button class="text-btn" data-record-action="detail">详情</button>
@@ -2140,7 +2248,12 @@ uid_100864</textarea>
               <div class="records-cell">2026-06-30<span class="sub">22:18:04</span></div>
               <div class="records-cell">xutonghao</div>
               <div class="records-cell"><span class="status-dot green"></span>生效中</div>
-              <div class="records-cell">区分长度路由；长请求独立集群</div>
+              <div class="records-cell strategy-cell">
+                <div class="strategy-thumbs" aria-label="路由策略缩略图">
+                  <span class="strategy-thumb violet">长度<span class="strategy-tooltip"><strong>区分长度路由</strong>短、中、长、超长请求分别选择目标集群。</span></span>
+                  <span class="strategy-thumb gray">长集群<span class="strategy-tooltip"><strong>长请求集群</strong>长请求路由至 long-context-cluster，超长请求路由至 ultra-long-context-cluster。</span></span>
+                </div>
+              </div>
               <div class="records-cell">
                 <div class="row-actions">
                   <button class="text-btn" data-record-action="detail">详情</button>
@@ -2157,7 +2270,12 @@ uid_100864</textarea>
               <div class="records-cell">2026-06-28<span class="sub">14:05:36</span></div>
               <div class="records-cell">chenli</div>
               <div class="records-cell"><span class="status-dot"></span>已停用</div>
-              <div class="records-cell">高价池；性能调度</div>
+              <div class="records-cell strategy-cell">
+                <div class="strategy-thumbs" aria-label="路由策略缩略图">
+                  <span class="strategy-thumb amber">高价<span class="strategy-tooltip"><strong>目标价格池</strong>该海外模型选择高价池，配置只针对所选中的海外模型生效。</span></span>
+                  <span class="strategy-thumb">性能<span class="strategy-tooltip"><strong>基于性能的自动调度</strong>监控 TTFT 与 TPOT，超过阈值时进入自动调度。</span></span>
+                </div>
+              </div>
               <div class="records-cell">
                 <div class="row-actions">
                   <button class="text-btn" data-record-action="detail">详情</button>
@@ -2875,7 +2993,7 @@ uid_100864</textarea>
       tpmThreshold.value = row.dataset.tpm || "800000";
       lowWaterSupplier.value = row.dataset.lowSupplier || "Aliyun-A";
       highWaterSupplier.value = row.dataset.highSupplier || "Oversea-X";
-      document.querySelector("#createTitle").textContent = "编辑用户模型路由配置";
+      document.querySelector("#createTitle").textContent = "编辑用户模型路由策略配置";
       document.querySelector("#createSubtitle").textContent = `正在编辑 ${row.dataset.id}，发布后生成新版本。`;
       statusPill.textContent = "编辑中";
       render();
@@ -2897,7 +3015,7 @@ uid_100864</textarea>
       tpmThreshold.value = "800000";
       lowWaterSupplier.value = "Aliyun-A";
       highWaterSupplier.value = "Oversea-X";
-      document.querySelector("#createTitle").textContent = "用户模型路由配置";
+      document.querySelector("#createTitle").textContent = "用户模型路由策略配置";
       document.querySelector("#createSubtitle").textContent = "按“用户 UID + 模型”配置，通用路由默认关闭，只有命中的用户模型策略才会额外生效。";
       statusPill.textContent = "草稿已保存";
       render();
@@ -2945,7 +3063,7 @@ uid_100864</textarea>
           title: "调度配置",
           items: [
             ["调度模式", row.dataset.mode === "length" ? "区分长度路由" : "会话粘滞性"],
-            ["路由摘要", row.dataset.summary]
+            ["路由策略", row.dataset.summary]
           ]
         }
       ];
